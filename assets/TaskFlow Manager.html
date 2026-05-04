@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow - מנהל משימות</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Noto+Sans+Hebrew:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        oklch(97% 0.008 60);
+      --bg2:       oklch(94% 0.010 60);
+      --bg3:       oklch(91% 0.012 60);
+      --border:    oklch(87% 0.012 60);
+      --border2:   oklch(82% 0.014 60);
+      --text:      oklch(22% 0.010 50);
+      --text2:     oklch(45% 0.010 50);
+      --text3:     oklch(62% 0.010 50);
+      --accent:    oklch(55% 0.14 200);
+      --accent-bg: oklch(96% 0.04 200);
+      --amber:     oklch(72% 0.14 60);
+      --amber-bg:  oklch(97% 0.04 60);
+      --green:     oklch(62% 0.14 145);
+      --green-bg:  oklch(96% 0.04 145);
+      --red:       oklch(58% 0.14 25);
+      --red-bg:    oklch(97% 0.04 25);
+      --purple:    oklch(55% 0.14 285);
+      --purple-bg: oklch(96% 0.04 285);
+      --shadow-sm: 0 1px 3px oklch(0% 0 0 / 0.07), 0 1px 2px oklch(0% 0 0 / 0.05);
+      --shadow:    0 4px 12px oklch(0% 0 0 / 0.08), 0 1px 3px oklch(0% 0 0 / 0.05);
+      --shadow-lg: 0 8px 32px oklch(0% 0 0 / 0.12), 0 2px 8px oklch(0% 0 0 / 0.06);
+      --radius:    10px;
+      --radius-lg: 16px;
+    }
+
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', 'Noto Sans Hebrew', system-ui, sans-serif; font-size: 15px; line-height: 1.6; direction: rtl; }
+    /* RTL adjustments */
+    .select { background-position: left 12px center; padding-right: 12px; padding-left: 32px; }
+    .search-icon { left: auto; right: 11px; }
+    .search-input { padding-left: 12px !important; padding-right: 34px !important; }
+    .sidebar-item-count { margin-left: 0; margin-right: auto; }
+    .nav-brand { margin-right: 0; margin-left: 32px; }
+    .nav-actions { margin-left: 0; margin-right: auto; }
+    .sidebar { border-right: none; border-left: 1px solid var(--border); }
+    .modal-footer { justify-content: flex-start; }
+
+    #root { height: 100%; display: flex; flex-direction: column; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+      font-family: inherit; font-size: 14px; font-weight: 500;
+      transition: all 0.15s ease; white-space: nowrap; text-decoration: none;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: oklch(50% 0.14 200); }
+    .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border); }
+    .btn-ghost:hover:not(:disabled) { background: var(--bg2); color: var(--text); border-color: var(--border2); }
+    .btn-danger { background: transparent; color: var(--red); border: 1px solid oklch(87% 0.04 25); }
+    .btn-danger:hover:not(:disabled) { background: var(--red-bg); }
+    .btn-sm { padding: 5px 11px; font-size: 13px; border-radius: 6px; }
+    .btn-xs { padding: 3px 8px; font-size: 12px; border-radius: 5px; }
+    .btn-icon { padding: 7px; border-radius: 7px; aspect-ratio: 1; }
+
+    /* Inputs */
+    .input, .textarea, .select {
+      width: 100%; padding: 9px 12px; border-radius: 8px;
+      border: 1.5px solid var(--border); background: var(--bg);
+      color: var(--text); font-family: inherit; font-size: 14px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      outline: none;
+    }
+    .input:focus, .textarea:focus, .select:focus {
+      border-color: var(--accent); box-shadow: 0 0 0 3px oklch(55% 0.14 200 / 0.12);
+    }
+    .textarea { resize: vertical; min-height: 80px; }
+    .select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; cursor: pointer; }
+
+    /* Labels */
+    .label { display: block; font-size: 13px; font-weight: 500; color: var(--text2); margin-bottom: 5px; }
+
+    /* Form group */
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+
+    /* Badge */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 500;
+    }
+    .badge-pending  { background: var(--amber-bg);  color: var(--amber); }
+    .badge-progress { background: var(--accent-bg); color: var(--accent); }
+    .badge-done     { background: var(--green-bg);  color: var(--green); }
+    .badge-paid     { background: var(--green-bg);  color: var(--green); }
+    .badge-unpaid   { background: var(--red-bg);    color: var(--red); }
+
+    /* Card */
+    .card {
+      background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Modal overlay */
+    .modal-overlay {
+      position: fixed; inset: 0; background: oklch(0% 0 0 / 0.35);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000; padding: 16px; backdrop-filter: blur(2px);
+      animation: fadeIn 0.15s ease;
+    }
+    .modal {
+      background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+      width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto;
+      animation: slideUp 0.2s ease;
+    }
+    .modal-header { padding: 20px 24px 0; display: flex; align-items: center; justify-content: space-between; }
+    .modal-body { padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+    .modal-footer { padding: 0 24px 20px; display: flex; justify-content: flex-end; gap: 8px; }
+
+    @keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Toast */
+    .toast-container { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 2000; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+    .toast {
+      background: var(--text); color: #fff; padding: 10px 20px; border-radius: 99px;
+      font-size: 13px; font-weight: 500; box-shadow: var(--shadow);
+      animation: toastIn 0.2s ease, toastOut 0.2s ease 2.6s forwards;
+      pointer-events: none;
+    }
+    .toast-success { background: var(--green); }
+    .toast-error   { background: var(--red); }
+    @keyframes toastIn  { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes toastOut { from { opacity: 1; } to { opacity: 0; } }
+
+    /* Nav */
+    .nav {
+      background: #fff; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; padding: 0 24px;
+      height: 58px; flex-shrink: 0; gap: 0; position: sticky; top: 0; z-index: 100;
+    }
+    .nav-brand { font-size: 17px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; margin-right: 32px; display: flex; align-items: center; gap: 8px; }
+    .nav-brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .nav-tabs { display: flex; gap: 2px; align-items: center; flex: 1; overflow-x: auto; }
+    .nav-tab {
+      padding: 6px 14px; border-radius: 7px; font-size: 14px; font-weight: 500;
+      color: var(--text2); cursor: pointer; border: none; background: transparent;
+      font-family: inherit; transition: all 0.15s; white-space: nowrap;
+    }
+    .nav-tab:hover { background: var(--bg2); color: var(--text); }
+    .nav-tab.active { background: var(--accent-bg); color: var(--accent); }
+    .nav-actions { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+
+    /* Sidebar layout */
+    .app-layout { display: flex; flex: 1; overflow: hidden; }
+    .sidebar {
+      width: 240px; background: #fff; border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; flex-shrink: 0; overflow-y: auto;
+    }
+    .sidebar-section { padding: 8px; }
+    .sidebar-title { font-size: 11px; font-weight: 600; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; padding: 8px 8px 4px; }
+    .sidebar-item {
+      display: flex; align-items: center; gap: 9px; padding: 8px 10px;
+      border-radius: 7px; cursor: pointer; font-size: 14px; font-weight: 400;
+      color: var(--text); border: none; background: transparent; width: 100%;
+      font-family: inherit; text-align: left; transition: all 0.12s;
+    }
+    .sidebar-item:hover { background: var(--bg2); }
+    .sidebar-item.active { background: var(--accent-bg); color: var(--accent); font-weight: 500; }
+    .sidebar-item-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .sidebar-item-count { margin-left: auto; font-size: 12px; color: var(--text3); background: var(--bg2); padding: 1px 7px; border-radius: 99px; }
+
+    /* Main content */
+    .main { flex: 1; overflow-y: auto; padding: 28px; display: flex; flex-direction: column; gap: 24px; }
+
+    /* Dashboard stats */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+    .stat-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .stat-value { font-size: 32px; font-weight: 700; letter-spacing: -1px; line-height: 1; margin-bottom: 4px; }
+    .stat-label { font-size: 13px; color: var(--text2); }
+    .stat-sub { font-size: 12px; color: var(--text3); margin-top: 8px; display: flex; align-items: center; gap: 4px; }
+
+    /* Task cards */
+    .tasks-grid { display: flex; flex-direction: column; gap: 10px; }
+    .task-card {
+      background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 18px; display: flex; align-items: flex-start; gap: 14px;
+      transition: box-shadow 0.15s, border-color 0.15s; cursor: pointer;
+    }
+    .task-card:hover { box-shadow: var(--shadow); border-color: var(--border2); }
+    .task-card.completed { opacity: 0.6; }
+    .task-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .task-title { font-size: 15px; font-weight: 600; color: var(--text); word-break: break-word; }
+    .task-title.done { text-decoration: line-through; color: var(--text3); }
+    .task-desc { font-size: 13px; color: var(--text2); word-break: break-word; }
+    .task-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .task-deadline { font-size: 12px; color: var(--text3); display: flex; align-items: center; gap: 3px; }
+    .task-deadline.overdue { color: var(--red); }
+    .task-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }
+
+    /* Payment toggle */
+    .pay-toggle {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px;
+      border-radius: 99px; border: 1.5px solid; cursor: pointer; font-size: 12px;
+      font-weight: 600; font-family: inherit; transition: all 0.15s; white-space: nowrap;
+    }
+    .pay-toggle.paid   { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+    .pay-toggle.unpaid { background: var(--red-bg);   border-color: var(--red);   color: var(--red);   }
+
+    /* Field color dot */
+    .field-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+
+    /* Empty state */
+    .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 64px 24px; text-align: center; }
+    .empty-icon { width: 56px; height: 56px; border-radius: 16px; background: var(--bg2); display: flex; align-items: center; justify-content: center; }
+    .empty-title { font-size: 17px; font-weight: 600; }
+    .empty-desc { font-size: 14px; color: var(--text2); max-width: 320px; }
+
+    /* Filter bar */
+    .filter-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .filter-chip {
+      padding: 5px 13px; border-radius: 99px; border: 1.5px solid var(--border);
+      font-size: 13px; font-weight: 500; color: var(--text2); cursor: pointer;
+      background: transparent; font-family: inherit; transition: all 0.12s;
+    }
+    .filter-chip:hover { background: var(--bg2); color: var(--text); }
+    .filter-chip.active { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+
+    /* Section header */
+    .section-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .section-title { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+    .section-sub { font-size: 14px; color: var(--text2); margin-top: 2px; }
+
+    /* Field header card */
+    .field-header-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; display: flex; align-items: center; gap: 14px; }
+    .field-color-strip { width: 4px; border-radius: 99px; flex-shrink: 0; align-self: stretch; }
+
+    /* Search */
+    .search-wrap { position: relative; }
+    .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text3); pointer-events: none; }
+    .search-input { padding-left: 34px !important; }
+
+    /* Progress bar */
+    .progress-bar { height: 4px; background: var(--bg3); border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.4s ease; }
+
+    /* Divider */
+    .divider { height: 1px; background: var(--border); }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .main { padding: 16px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .nav { padding: 0 16px; }
+      .task-right { display: none; }
+    }
+    @media (max-width: 480px) {
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* Misc */
+    .flex { display: flex; }
+    .items-center { align-items: center; }
+    .gap-8 { gap: 8px; }
+    .gap-12 { gap: 12px; }
+    .ml-auto { margin-left: auto; }
+    .text-sm { font-size: 13px; }
+    .text-xs { font-size: 12px; }
+    .color-text3 { color: var(--text3); }
+    .font-mono { font-family: 'DM Mono', monospace; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+// ─── Storage ─────────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'taskflow_v2';
+
+const defaultData = {
+  fields: [
+    { id: 'f1', name: 'פיתוח אתרים', color: '#3b82f6', icon: '💻', description: 'פרויקטי אתרים ואפליקציות' },
+    { id: 'f2', name: 'עיצוב גרפי', color: '#8b5cf6', icon: '🎨', description: 'עבודות עיצוב ויזואלי' },
+    { id: 'f3', name: 'ייעוץ עסקי', color: '#10b981', icon: '💼', description: 'שירותי ייעוץ עסקי' },
+  ],
+  tasks: [
+    { id: 't1', fieldId: 'f1', title: 'בניית אתר חברה', description: 'עיצוב מחדש ובנייה של אתר השיווק הראשי בטכנולוגיה מודרנית.', status: 'in-progress', paid: false, paymentDate: null, paymentNote: '', deadline: '2026-05-20', createdAt: new Date().toISOString() },
+    { id: 't2', fieldId: 'f1', title: 'שילוב מסחר אלקטרוני', description: 'הוספת תשלומי Stripe וקטלוג מוצרים.', status: 'pending', paid: false, paymentDate: null, paymentNote: '', deadline: '2026-06-01', createdAt: new Date().toISOString() },
+    { id: 't3', fieldId: 'f2', title: 'עיצוב לוגו ללקוח', description: 'זהות מותג חדשה כולל לוגו, צבעים ומדריך טיפוגרפיה.', status: 'completed', paid: true, paymentDate: '2026-04-15', paymentNote: 'חשבונית #1042 שולמה בהעברה בנקאית.', deadline: '2026-04-10', createdAt: new Date().toISOString() },
+    { id: 't4', fieldId: 'f3', title: 'סדנת אסטרטגיה רבעון 2', description: 'ניהול מפגש אסטרטגי עבור צוות ההנהלה.', status: 'pending', paid: false, paymentDate: null, paymentNote: '', deadline: '2026-05-15', createdAt: new Date().toISOString() },
+  ],
+};
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultData;
+    const parsed = JSON.parse(raw);
+    return { fields: parsed.fields || defaultData.fields, tasks: parsed.tasks || defaultData.tasks };
+  } catch { return defaultData; }
+}
+
+function saveData(data) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); return true; }
+  catch { return false; }
+}
+
+// ─── IDs ──────────────────────────────────────────────────────────────────────
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+// ─── Icons (inline SVG) ───────────────────────────────────────────────────────
+const Icon = ({ name, size = 16, color = 'currentColor' }) => {
+  const paths = {
+    plus:      <><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></>,
+    edit:      <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></>,
+    trash:     <><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></>,
+    x:         <><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>,
+    check:     <polyline points="20 6 9 17 4 12"/>,
+    calendar:  <><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></>,
+    grid:      <><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></>,
+    folder:    <><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></>,
+    dollar:    <><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></>,
+    filter:    <><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></>,
+    search:    <><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></>,
+    clock:     <><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>,
+    alert:     <><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></>,
+    chevron:   <polyline points="9 18 15 12 9 6"/>,
+    dots:      <><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></>,
+    tag:       <><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></>,
+    layers:    <><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></>,
+    note:      <><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></>,
+  };
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}>
+      {paths[name]}
+    </svg>
+  );
+};
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+const ToastContext = React.createContext(null);
+function ToastProvider({ children }) {
+  const [toasts, setToasts] = useState([]);
+  const addToast = useCallback((msg, type = 'default') => {
+    const id = uid();
+    setToasts(t => [...t, { id, msg, type }]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 2900);
+  }, []);
+  return (
+    <ToastContext.Provider value={addToast}>
+      {children}
+      <div className="toast-container">
+        {toasts.map(t => <div key={t.id} className={`toast toast-${t.type}`}>{t.msg}</div>)}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+const useToast = () => React.useContext(ToastContext);
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+const STATUS_LABELS = { pending: 'ממתין', 'in-progress': 'בביצוע', completed: 'הושלם' };
+const STATUS_CLASS  = { pending: 'badge-pending', 'in-progress': 'badge-progress', completed: 'badge-done' };
+const STATUS_OPTS   = ['pending', 'in-progress', 'completed'];
+const FIELD_COLORS  = ['#3b82f6','#8b5cf6','#10b981','#f59e0b','#ef4444','#ec4899','#06b6d4','#84cc16','#f97316','#6366f1'];
+
+function formatDate(d) {
+  if (!d) return null;
+  const date = new Date(d + 'T00:00:00');
+  return date.toLocaleDateString('he-IL', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+function isOverdue(deadline, status) {
+  if (!deadline || status === 'completed') return false;
+  return new Date(deadline + 'T00:00:00') < new Date();
+}
+function daysUntil(deadline) {
+  if (!deadline) return null;
+  const diff = new Date(deadline + 'T00:00:00') - new Date();
+  return Math.ceil(diff / 86400000);
+}
+
+// ─── Confirm Dialog ───────────────────────────────────────────────────────────
+function ConfirmDialog({ title, message, onConfirm, onCancel }) {
+  return (
+    <div className="modal-overlay" onClick={onCancel}>
+      <div className="modal" style={{maxWidth:380}} onClick={e=>e.stopPropagation()}>
+        <div className="modal-header"><h2 style={{fontSize:17,fontWeight:700}}>{title}</h2></div>
+        <div className="modal-body" style={{paddingTop:12}}>
+          <p style={{fontSize:14,color:'var(--text2)'}}>{message}</p>
+        </div>
+        <div className="modal-footer">
+          <button className="btn btn-ghost" onClick={onCancel}>ביטול</button>
+          <button className="btn btn-danger" onClick={onConfirm}>מחיקה</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Field Modal ──────────────────────────────────────────────────────────────
+function FieldModal({ field, onSave, onClose }) {
+  const [name, setName] = useState(field?.name || '');
+  const [desc, setDesc] = useState(field?.description || '');
+  const [color, setColor] = useState(field?.color || FIELD_COLORS[0]);
+
+  const valid = name.trim().length > 0;
+  const handleSave = () => { if (valid) onSave({ name: name.trim(), description: desc.trim(), color }); };
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <div className="modal-header">
+          <h2 style={{fontSize:18,fontWeight:700}}>{field ? 'עריכת תחום' : 'תחום פעילות חדש'}</h2>
+          <button className="btn btn-ghost btn-icon" onClick={onClose}><Icon name="x" size={16}/></button>
+        </div>
+        <div className="modal-body">
+          <div className="form-group">
+            <label className="label">שם התחום *</label>
+            <input className="input" placeholder="לדוגמה: פיתוח אתרים, ייעוץ…" value={name} onChange={e=>setName(e.target.value)} autoFocus />
+          </div>
+          <div className="form-group">
+            <label className="label">תיאור</label>
+            <input className="input" placeholder="תיאור קצר של התחום" value={desc} onChange={e=>setDesc(e.target.value)} />
+          </div>
+          <div className="form-group">
+            <label className="label">צבע</label>
+            <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+              {FIELD_COLORS.map(c => (
+                <button key={c} onClick={()=>setColor(c)} style={{width:28,height:28,borderRadius:'50%',background:c,border:color===c?'3px solid var(--text)':'2px solid transparent',cursor:'pointer',transition:'transform 0.1s'}} title={c} />
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="modal-footer">
+          <button className="btn btn-ghost" onClick={onClose}>ביטול</button>
+          <button className="btn btn-primary" disabled={!valid} onClick={handleSave}>{field ? 'שמור שינויים' : 'צור תחום'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Task Modal ───────────────────────────────────────────────────────────────
+function TaskModal({ task, fields, defaultFieldId, onSave, onClose }) {
+  const [title, setTitle]           = useState(task?.title || '');
+  const [desc, setDesc]             = useState(task?.description || '');
+  const [fieldId, setFieldId]       = useState(task?.fieldId || defaultFieldId || fields[0]?.id || '');
+  const [status, setStatus]         = useState(task?.status || 'pending');
+  const [deadline, setDeadline]     = useState(task?.deadline || '');
+  const [paid, setPaid]             = useState(task?.paid || false);
+  const [payDate, setPayDate]       = useState(task?.paymentDate || '');
+  const [payNote, setPayNote]       = useState(task?.paymentNote || '');
+
+  const valid = title.trim().length > 0 && fieldId;
+  const handleSave = () => {
+    if (!valid) return;
+    onSave({ title: title.trim(), description: desc.trim(), fieldId, status, deadline: deadline || null, paid, paymentDate: paid ? (payDate || null) : null, paymentNote: paid ? payNote : '' });
+  };
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal" onClick={e=>e.stopPropagation()}>
+        <div className="modal-header">
+          <h2 style={{fontSize:18,fontWeight:700}}>{task ? 'עריכת משימה' : 'משימה חדשה'}</h2>
+          <button className="btn btn-ghost btn-icon" onClick={onClose}><Icon name="x" size={16}/></button>
+        </div>
+        <div className="modal-body">
+          <div className="form-group">
+            <label className="label">כותרת המשימה *</label>
+            <input className="input" placeholder="תאר את המשימה…" value={title} onChange={e=>setTitle(e.target.value)} autoFocus />
+          </div>
+          <div className="form-group">
+            <label className="label">תיאור</label>
+            <textarea className="textarea" placeholder="פרטים נוספים, הערות, היקף…" value={desc} onChange={e=>setDesc(e.target.value)} />
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+            <div className="form-group">
+              <label className="label">תחום פעילות *</label>
+              <select className="select" value={fieldId} onChange={e=>setFieldId(e.target.value)}>
+                {fields.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </select>
+            </div>
+            <div className="form-group">
+              <label className="label">סטטוס</label>
+              <select className="select" value={status} onChange={e=>setStatus(e.target.value)}>
+                {STATUS_OPTS.map(s => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="form-group">
+            <label className="label">תאריך יעד (אופציונלי)</label>
+            <input type="date" className="input" value={deadline} onChange={e=>setDeadline(e.target.value)} />
+          </div>
+
+          {/* תשלום */}
+          <div style={{background:'var(--bg)',border:'1px solid var(--border)',borderRadius:10,padding:16,display:'flex',flexDirection:'column',gap:12}}>
+            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+              <div style={{display:'flex',alignItems:'center',gap:8}}>
+                <Icon name="dollar" size={16} color="var(--amber)" />
+                <span style={{fontWeight:600,fontSize:14}}>סטטוס תשלום</span>
+              </div>
+              <button className={`pay-toggle ${paid?'paid':'unpaid'}`} onClick={()=>setPaid(p=>!p)}>
+                {paid ? <><Icon name="check" size={12} /> שולם</> : <>לא שולם</>}
+              </button>
+            </div>
+            {paid && (
+              <div style={{display:'flex',flexDirection:'column',gap:10}}>
+                <div className="form-group">
+                  <label className="label">תאריך תשלום</label>
+                  <input type="date" className="input" value={payDate} onChange={e=>setPayDate(e.target.value)} />
+                </div>
+                <div className="form-group">
+                  <label className="label">הערות תשלום</label>
+                  <input className="input" placeholder="מס׳ חשבונית, אמצעי תשלום, הערות…" value={payNote} onChange={e=>setPayNote(e.target.value)} />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="modal-footer">
+          <button className="btn btn-ghost" onClick={onClose}>ביטול</button>
+          <button className="btn btn-primary" disabled={!valid} onClick={handleSave}>{task ? 'שמור שינויים' : 'צור משימה'}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Task Card ────────────────────────────────────────────────────────────────
+function TaskCard({ task, field, onEdit, onDelete, onTogglePaid, onStatusChange }) {
+  const overdue = isOverdue(task.deadline, task.status);
+  const days = daysUntil(task.deadline);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef();
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handler = e => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [menuOpen]);
+
+  return (
+    <div className={`task-card${task.status==='completed'?' completed':''}`} onClick={() => onEdit(task)}>
+      <div className="task-left">
+        <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+          <span className={`task-title${task.status==='completed'?' done':''}`}>{task.title}</span>
+        </div>
+        {task.description && <div className="task-desc">{task.description}</div>}
+        <div className="task-meta">
+          <span className={`badge ${STATUS_CLASS[task.status]}`}>{STATUS_LABELS[task.status]}</span>
+          {field && <span style={{display:'flex',alignItems:'center',gap:4,fontSize:12,color:'var(--text3)'}}>
+            <span style={{width:7,height:7,borderRadius:'50%',background:field.color,display:'inline-block'}}></span>{field.name}
+          </span>}
+          {task.deadline && (
+            <span className={`task-deadline${overdue?' overdue':''}`}>
+              <Icon name="calendar" size={11} />
+              {overdue ? `באיחור · ` : days === 0 ? 'מועד היום · ' : days > 0 ? `${days} ימים · ` : ''}
+              {formatDate(task.deadline)}
+            </span>
+          )}
+        </div>
+        {task.paid && task.paymentDate && (
+          <div style={{fontSize:12,color:'var(--text3)'}}>
+            <Icon name="dollar" size={11} color="var(--green)" /> שולם {formatDate(task.paymentDate)}{task.paymentNote ? ` · ${task.paymentNote}` : ''}
+          </div>
+        )}
+      </div>
+      <div className="task-right" onClick={e=>e.stopPropagation()}>
+        <button className={`pay-toggle ${task.paid?'paid':'unpaid'}`} onClick={()=>onTogglePaid(task.id)} title={task.paid?'סמן כלא שולם':'סמן כשולם'}>
+          {task.paid ? <><Icon name="check" size={11} /> שולם</> : <>לא שולם</>}
+        </button>
+        <div style={{position:'relative'}} ref={menuRef}>
+          <button className="btn btn-ghost btn-icon btn-sm" onClick={()=>setMenuOpen(o=>!o)}>
+            <Icon name="dots" size={14}/>
+          </button>
+          {menuOpen && (
+            <div style={{position:'absolute',left:0,right:'auto',top:'calc(100% + 4px)',background:'#fff',border:'1px solid var(--border)',borderRadius:9,boxShadow:'var(--shadow)',minWidth:160,zIndex:50,overflow:'hidden'}}>
+              <button style={{display:'flex',alignItems:'center',gap:8,padding:'9px 14px',width:'100%',background:'transparent',border:'none',cursor:'pointer',fontSize:13,color:'var(--text)',fontFamily:'inherit'}} onClick={()=>{setMenuOpen(false);onEdit(task);}}>
+                <Icon name="edit" size={14}/> עריכת משימה
+              </button>
+              <div className="divider"/>
+              {STATUS_OPTS.filter(s=>s!==task.status).map(s=>(
+                <button key={s} style={{display:'flex',alignItems:'center',gap:8,padding:'9px 14px',width:'100%',background:'transparent',border:'none',cursor:'pointer',fontSize:13,color:'var(--text)',fontFamily:'inherit'}} onClick={()=>{setMenuOpen(false);onStatusChange(task.id,s);}}>
+                  <Icon name="check" size={14}/> ← {STATUS_LABELS[s]}
+                </button>
+              ))}
+              <div className="divider"/>
+              <button style={{display:'flex',alignItems:'center',gap:8,padding:'9px 14px',width:'100%',background:'transparent',border:'none',cursor:'pointer',fontSize:13,color:'var(--red)',fontFamily:'inherit'}} onClick={()=>{setMenuOpen(false);onDelete(task.id);}}>
+                <Icon name="trash" size={14}/> מחיקה
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Dashboard ────────────────────────────────────────────────────────────────
+function Dashboard({ fields, tasks, onNewTask, onEditTask, onDeleteTask, onTogglePaid, onStatusChange }) {
+  const total      = tasks.length;
+  const completed  = tasks.filter(t=>t.status==='completed').length;
+  const inProgress = tasks.filter(t=>t.status==='in-progress').length;
+  const pending    = tasks.filter(t=>t.status==='pending').length;
+  const paid       = tasks.filter(t=>t.paid).length;
+  const unpaid     = tasks.filter(t=>!t.paid).length;
+  const overdue    = tasks.filter(t=>isOverdue(t.deadline,t.status)).length;
+
+  const recentTasks = [...tasks].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5);
+
+  return (
+    <div style={{display:'flex',flexDirection:'column',gap:24}}>
+      <div>
+        <h1 style={{fontSize:26,fontWeight:800,letterSpacing:'-0.5px'}}>לוח בקרה</h1>
+        <p style={{color:'var(--text2)',fontSize:14,marginTop:2}}>סקירה כללית של כל הפעילות בתחומים שלך</p>
+      </div>
+
+      {/* Stats */}
+      <div className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-value" style={{color:'var(--accent)'}}>{total}</div>
+          <div className="stat-label">סך משימות</div>
+          <div className="stat-sub"><Icon name="check" size={11}/> {completed} הושלמו</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-value" style={{color:'var(--amber)'}}>{inProgress}</div>
+          <div className="stat-label">בביצוע</div>
+          <div className="stat-sub"><Icon name="clock" size={11}/> {pending} ממתינות</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-value" style={{color:'var(--green)'}}>{paid}</div>
+          <div className="stat-label">משימות ששולמו</div>
+          <div className="stat-sub"><Icon name="dollar" size={11}/> {unpaid} לא שולמו</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-value" style={{color:overdue>0?'var(--red)':'var(--green)'}}>{overdue}</div>
+          <div className="stat-label">באיחור</div>
+          <div className="stat-sub"><Icon name="alert" size={11}/> {fields.length} תחומים פעילים</div>
+        </div>
+      </div>
+
+      {/* Fields at a glance */}
+      <div>
+        <h2 style={{fontSize:16,fontWeight:700,marginBottom:12}}>תחומי פעילות</h2>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(260px,1fr))',gap:12}}>
+          {fields.map(f => {
+            const ft = tasks.filter(t=>t.fieldId===f.id);
+            const fc = ft.filter(t=>t.status==='completed').length;
+            const pct = ft.length ? Math.round(fc/ft.length*100) : 0;
+            return (
+              <div key={f.id} className="card" style={{padding:'16px 18px',display:'flex',flexDirection:'column',gap:10}}>
+                <div style={{display:'flex',alignItems:'center',gap:10}}>
+                  <span style={{width:10,height:10,borderRadius:'50%',background:f.color,flexShrink:0}}></span>
+                  <span style={{fontWeight:600,fontSize:15}}>{f.name}</span>
+                  <span style={{marginRight:'auto',fontSize:12,color:'var(--text3)',background:'var(--bg2)',padding:'2px 8px',borderRadius:99}}>{ft.length} משימות</span>
+                </div>
+                {f.description && <p style={{fontSize:13,color:'var(--text2)'}}>{f.description}</p>}
+                <div>
+                  <div style={{display:'flex',justifyContent:'space-between',fontSize:12,color:'var(--text3)',marginBottom:5}}>
+                    <span>{fc} / {ft.length} הושלמו</span><span>{pct}%</span>
+                  </div>
+                  <div className="progress-bar"><div className="progress-fill" style={{width:`${pct}%`,background:f.color}}></div></div>
+                </div>
+                <div style={{display:'flex',gap:6}}>
+                  {['pending','in-progress','completed'].map(s=>{
+                    const n = ft.filter(t=>t.status===s).length;
+                    if (!n) return null;
+                    return <span key={s} className={`badge ${STATUS_CLASS[s]}`}>{n} {STATUS_LABELS[s]}</span>;
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Recent Tasks */}
+      {recentTasks.length > 0 && (
+        <div>
+          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:12}}>
+            <h2 style={{fontSize:16,fontWeight:700}}>משימות אחרונות</h2>
+            <span style={{fontSize:13,color:'var(--text3)'}}>אחרונות {recentTasks.length} שנוספו</span>
+          </div>
+          <div className="tasks-grid">
+            {recentTasks.map(t => (
+              <TaskCard key={t.id} task={t} field={fields.find(f=>f.id===t.fieldId)}
+                onEdit={onEditTask} onDelete={onDeleteTask}
+                onTogglePaid={onTogglePaid} onStatusChange={onStatusChange} />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Tasks View ───────────────────────────────────────────────────────────────
+function TasksView({ fields, tasks, fieldId, onNewTask, onEditTask, onDeleteTask, onTogglePaid, onStatusChange }) {
+  const [statusFilter, setStatusFilter]   = useState('all');
+  const [payFilter, setPayFilter]         = useState('all');
+  const [search, setSearch]               = useState('');
+  const [fieldFilter, setFieldFilter]     = useState(fieldId || 'all');
+
+  // Keep fieldFilter in sync if sidebar selection changes
+  useEffect(() => { setFieldFilter(fieldId || 'all'); }, [fieldId]);
+
+  const filtered = useMemo(() => {
+    return tasks.filter(t => {
+      if (fieldFilter !== 'all' && t.fieldId !== fieldFilter) return false;
+      if (statusFilter !== 'all' && t.status !== statusFilter) return false;
+      if (payFilter === 'paid' && !t.paid) return false;
+      if (payFilter === 'unpaid' && t.paid) return false;
+      if (search) {
+        const q = search.toLowerCase();
+        if (!t.title.toLowerCase().includes(q) && !t.description.toLowerCase().includes(q)) return false;
+      }
+      return true;
+    });
+  }, [tasks, fieldFilter, statusFilter, payFilter, search]);
+
+  const field = fieldFilter !== 'all' ? fields.find(f=>f.id===fieldFilter) : null;
+
+  return (
+    <div style={{display:'flex',flexDirection:'column',gap:20}}>
+      <div className="section-header">
+        <div>
+          <div style={{display:'flex',alignItems:'center',gap:8}}>
+            {field && <span style={{width:10,height:10,borderRadius:'50%',background:field.color,flexShrink:0}}></span>}
+            <h1 className="section-title">{field ? field.name : 'כל המשימות'}</h1>
+          </div>
+          <p className="section-sub">{filtered.length} משימ{filtered.length!==1?'ות':'ה'} {statusFilter!=='all'?`· ${STATUS_LABELS[statusFilter]}`:''}</p>
+        </div>
+        <button className="btn btn-primary" onClick={()=>onNewTask(fieldFilter==='all'?null:fieldFilter)}>
+          <Icon name="plus" size={16}/> משימה חדשה
+        </button>
+      </div>
+
+      {/* Filters */}
+      <div style={{display:'flex',flexDirection:'column',gap:10}}>
+        <div className="search-wrap" style={{maxWidth:340}}>
+          <span className="search-icon"><Icon name="search" size={15}/></span>
+          <input className="input search-input" placeholder="חיפוש משימות…" value={search} onChange={e=>setSearch(e.target.value)} />
+        </div>
+        <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
+          <span style={{fontSize:12,color:'var(--text3)',fontWeight:500}}>סטטוס:</span>
+          {['all','pending','in-progress','completed'].map(s=>(
+            <button key={s} className={`filter-chip${statusFilter===s?' active':''}`} onClick={()=>setStatusFilter(s)}>
+              {s==='all'?'הכל':STATUS_LABELS[s]}
+            </button>
+          ))}
+          <span style={{width:1,height:20,background:'var(--border)',margin:'0 4px'}}></span>
+          <span style={{fontSize:12,color:'var(--text3)',fontWeight:500}}>תשלום:</span>
+          {[['all','הכל'],['paid','שולם'],['unpaid','לא שולם']].map(([v,l])=>(
+            <button key={v} className={`filter-chip${payFilter===v?' active':''}`} onClick={()=>setPayFilter(v)}>{l}</button>
+          ))}
+          {fieldFilter==='all' && <>
+            <span style={{width:1,height:20,background:'var(--border)',margin:'0 4px'}}></span>
+            <span style={{fontSize:12,color:'var(--text3)',fontWeight:500}}>תחום:</span>
+            <button className={`filter-chip${fieldFilter==='all'?' active':''}`} onClick={()=>setFieldFilter('all')}>הכל</button>
+            {fields.map(f=>(
+              <button key={f.id} className={`filter-chip${fieldFilter===f.id?' active':''}`} onClick={()=>setFieldFilter(f.id)} style={fieldFilter===f.id?{borderColor:f.color,color:f.color,background:`${f.color}11`}:{}}>
+                {f.name}
+              </button>
+            ))}
+          </>}
+        </div>
+      </div>
+
+      {/* Task list */}
+      {filtered.length === 0
+        ? <div className="empty">
+            <div className="empty-icon"><Icon name="note" size={24} color="var(--text3)"/></div>
+            <div className="empty-title">לא נמצאו משימות</div>
+            <div className="empty-desc">{tasks.length===0?'צור את המשימה הראשונה שלך כדי להתחיל.':'נסה לשנות את המסננים.'}</div>
+            {tasks.length===0 && <button className="btn btn-primary" onClick={()=>onNewTask(fieldFilter==='all'?null:fieldFilter)}><Icon name="plus" size={16}/> משימה חדשה</button>}
+          </div>
+        : <div className="tasks-grid">
+            {filtered.map(t=>(
+              <TaskCard key={t.id} task={t} field={fields.find(f=>f.id===t.fieldId)}
+                onEdit={onEditTask} onDelete={onDeleteTask}
+                onTogglePaid={onTogglePaid} onStatusChange={onStatusChange} />
+            ))}
+          </div>
+      }
+    </div>
+  );
+}
+
+// ─── Fields Management View ───────────────────────────────────────────────────
+function FieldsView({ fields, tasks, onNewField, onEditField, onDeleteField }) {
+  return (
+    <div style={{display:'flex',flexDirection:'column',gap:20}}>
+      <div className="section-header">
+        <div>
+          <h1 className="section-title">תחומי פעילות</h1>
+          <p className="section-sub">ניהול קטגוריות השירות והמחלקות שלך</p>
+        </div>
+        <button className="btn btn-primary" onClick={onNewField}><Icon name="plus" size={16}/> תחום חדש</button>
+      </div>
+
+      {fields.length === 0
+        ? <div className="empty">
+            <div className="empty-icon"><Icon name="folder" size={24} color="var(--text3)"/></div>
+            <div className="empty-title">אין תחומים עדיין</div>
+            <div className="empty-desc">צור את תחום הפעילות הראשון שלך כדי לארגן את העבודה.</div>
+            <button className="btn btn-primary" onClick={onNewField}><Icon name="plus" size={16}/> תחום חדש</button>
+          </div>
+        : <div style={{display:'flex',flexDirection:'column',gap:10}}>
+            {fields.map(f => {
+              const ft = tasks.filter(t=>t.fieldId===f.id);
+              const fc = ft.filter(t=>t.status==='completed').length;
+              const fp = ft.filter(t=>t.paid).length;
+              return (
+                <div key={f.id} className="card" style={{padding:'18px 20px',display:'flex',alignItems:'center',gap:16}}>
+                  <div style={{width:4,borderRadius:99,background:f.color,alignSelf:'stretch',minHeight:48,flexShrink:0}}></div>
+                  <div style={{flex:1,minWidth:0}}>
+                    <div style={{fontWeight:600,fontSize:16,marginBottom:2}}>{f.name}</div>
+                    {f.description && <div style={{fontSize:13,color:'var(--text2)',marginBottom:8}}>{f.description}</div>}
+                    <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
+                      <span style={{fontSize:12,color:'var(--text3)'}}>{ft.length} משימות סה״כ</span>
+                      <span style={{fontSize:12,color:'var(--text3)'}}>·</span>
+                      <span style={{fontSize:12,color:'var(--green)'}}>{fc} הושלמו</span>
+                      <span style={{fontSize:12,color:'var(--text3)'}}>·</span>
+                      <span style={{fontSize:12,color:'var(--amber)'}}>{fp} שולמו</span>
+                    </div>
+                  </div>
+                  <div style={{display:'flex',gap:6,flexShrink:0}}>
+                    <button className="btn btn-ghost btn-sm" onClick={()=>onEditField(f)}><Icon name="edit" size={13}/> עריכה</button>
+                    <button className="btn btn-danger btn-sm" onClick={()=>onDeleteField(f.id)}><Icon name="trash" size={13}/></button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+      }
+    </div>
+  );
+}
+
+// ─── App ──────────────────────────────────────────────────────────────────────
+function App() {
+  const toast = useToast();
+  const [data, setData] = useState(() => loadData());
+
+  // Autosave on every data change
+  useEffect(() => {
+    const ok = saveData(data);
+    if (!ok) toast('שגיאה בשמירה. בדוק את האחסון.', 'error');
+  }, [data]);
+
+  const { fields, tasks } = data;
+
+  // Navigation
+  const [view, setView]           = useState('dashboard'); // dashboard | tasks | fields
+  const [selectedField, setSelField] = useState(null); // fieldId | null
+
+  // Modals
+  const [taskModal, setTaskModal]   = useState(null); // null | {task?, defaultFieldId?}
+  const [fieldModal, setFieldModal] = useState(null); // null | {field?}
+  const [confirm, setConfirm]       = useState(null); // null | {title, message, onConfirm}
+
+  // ── Field CRUD ────────────────────────────────────────────────────────────
+  const saveField = (fieldData) => {
+    if (fieldModal.field) {
+      // edit
+      setData(d => ({ ...d, fields: d.fields.map(f => f.id===fieldModal.field.id ? {...f,...fieldData} : f) }));
+      toast('התחום עודכן', 'success');
+    } else {
+      // create
+      const newF = { id: uid(), ...fieldData };
+      setData(d => ({ ...d, fields: [...d.fields, newF] }));
+      toast('התחום נוצר', 'success');
+    }
+    setFieldModal(null);
+  };
+
+  const deleteField = (id) => {
+    const taskCount = tasks.filter(t=>t.fieldId===id).length;
+    setConfirm({
+      title: 'מחיקת תחום',
+      message: `פעולה זו תמחק גם ${taskCount} משימ${taskCount!==1?'ות':'ה'} בתחום זה. לא ניתן לבטל פעולה זו.`,
+      onConfirm: () => {
+        setData(d => ({ fields: d.fields.filter(f=>f.id!==id), tasks: d.tasks.filter(t=>t.fieldId!==id) }));
+        if (selectedField === id) { setSelField(null); setView('fields'); }
+        toast('התחום נמחק', 'success');
+        setConfirm(null);
+      }
+    });
+  };
+
+  // ── Task CRUD ─────────────────────────────────────────────────────────────
+  const saveTask = (taskData) => {
+    if (taskModal.task) {
+      setData(d => ({ ...d, tasks: d.tasks.map(t => t.id===taskModal.task.id ? {...t,...taskData} : t) }));
+      toast('המשימה נשמרה', 'success');
+    } else {
+      const newT = { id: uid(), createdAt: new Date().toISOString(), ...taskData };
+      setData(d => ({ ...d, tasks: [...d.tasks, newT] }));
+      toast('המשימה נוצרה', 'success');
+    }
+    setTaskModal(null);
+  };
+
+  const deleteTask = (id) => {
+    setConfirm({
+      title: 'מחיקת משימה',
+      message: 'האם אתה בטוח שברצונך למחוק את המשימה? לא ניתן לבטל פעולה זו.',
+      onConfirm: () => {
+        setData(d => ({ ...d, tasks: d.tasks.filter(t=>t.id!==id) }));
+        toast('המשימה נמחקה', 'success');
+        setConfirm(null);
+      }
+    });
+  };
+
+  const togglePaid = (id) => {
+    setData(d => ({
+      ...d,
+      tasks: d.tasks.map(t => t.id===id ? {
+        ...t, paid: !t.paid,
+        paymentDate: !t.paid ? new Date().toISOString().split('T')[0] : null,
+        paymentNote: !t.paid ? t.paymentNote : ''
+      } : t)
+    }));
+    const task = tasks.find(t=>t.id===id);
+    toast(task?.paid ? 'סומן כלא שולם' : 'סומן כשולם ✓', 'success');
+  };
+
+  const changeStatus = (id, status) => {
+    setData(d => ({ ...d, tasks: d.tasks.map(t => t.id===id ? {...t, status} : t) }));
+    toast(`סטטוס עודכן: ${STATUS_LABELS[status]}`, 'success');
+  };
+
+  // Sidebar nav handler
+  const goField = (id) => { setSelField(id); setView('tasks'); };
+  const goAll   = () => { setSelField(null); setView('tasks'); };
+
+  // Shared handlers passed down
+  const handlers = {
+    onNewTask:     (fid) => setTaskModal({ task: null, defaultFieldId: fid }),
+    onEditTask:    (task) => setTaskModal({ task }),
+    onDeleteTask:  deleteTask,
+    onTogglePaid:  togglePaid,
+    onStatusChange: changeStatus,
+  };
+
+  const fieldHandlers = {
+    onNewField:    () => setFieldModal({ field: null }),
+    onEditField:   (f) => setFieldModal({ field: f }),
+    onDeleteField: deleteField,
+  };
+
+  return (
+    <>
+      {/* Nav */}
+      <nav className="nav">
+        <div className="nav-brand">
+          <div className="nav-brand-dot"></div>
+          TaskFlow
+        </div>
+        <div className="nav-tabs">
+          <button className={`nav-tab${view==='dashboard'?' active':''}`} onClick={()=>{setView('dashboard');setSelField(null);}}>
+            לוח בקרה
+          </button>
+          <button className={`nav-tab${view==='tasks'?' active':''}`} onClick={goAll}>
+            כל המשימות
+          </button>
+          <button className={`nav-tab${view==='fields'?' active':''}`} onClick={()=>{setView('fields');setSelField(null);}}>
+            תחומים
+          </button>
+        </div>
+        <div className="nav-actions">
+          <button className="btn btn-primary btn-sm" onClick={()=>setTaskModal({task:null,defaultFieldId:null})}>
+            <Icon name="plus" size={14}/> משימה חדשה
+          </button>
+        </div>
+      </nav>
+
+      <div className="app-layout">
+        {/* Sidebar */}
+        <aside className="sidebar">
+          <div className="sidebar-section">
+            <button className={`sidebar-item${view==='dashboard'?' active':''}`} onClick={()=>{setView('dashboard');setSelField(null);}}>
+              <Icon name="grid" size={15}/> לוח בקרה
+            </button>
+            <button className={`sidebar-item${view==='tasks'&&!selectedField?' active':''}`} onClick={goAll}>
+              <Icon name="layers" size={15}/> כל המשימות
+              <span className="sidebar-item-count">{tasks.length}</span>
+            </button>
+          </div>
+
+          <div className="divider" style={{margin:'4px 8px'}}></div>
+
+          <div className="sidebar-section">
+            <div className="sidebar-title">תחומי פעילות</div>
+            {fields.map(f => (
+              <button key={f.id} className={`sidebar-item${view==='tasks'&&selectedField===f.id?' active':''}`} onClick={()=>goField(f.id)}>
+                <span className="sidebar-item-dot" style={{background:f.color}}></span>
+                <span className="truncate">{f.name}</span>
+                <span className="sidebar-item-count">{tasks.filter(t=>t.fieldId===f.id).length}</span>
+              </button>
+            ))}
+            <button className="sidebar-item" style={{color:'var(--text3)',fontSize:13}} onClick={()=>setFieldModal({field:null})}>
+              <Icon name="plus" size={13} color="var(--text3)"/> הוסף תחום
+            </button>
+          </div>
+
+          <div className="divider" style={{margin:'4px 8px'}}></div>
+
+          <div className="sidebar-section">
+            <div className="sidebar-title">סטטיסטיקה מהירה</div>
+            <div style={{padding:'4px 8px',display:'flex',flexDirection:'column',gap:6}}>
+              {[
+                {label:'באיחור', val:tasks.filter(t=>isOverdue(t.deadline,t.status)).length, color:'var(--red)'},
+                {label:'לא שולמו', val:tasks.filter(t=>!t.paid).length, color:'var(--amber)'},
+                {label:'הושלמו', val:tasks.filter(t=>t.status==='completed').length, color:'var(--green)'},
+              ].map(s=>(
+                <div key={s.label} style={{display:'flex',alignItems:'center',justifyContent:'space-between',fontSize:13}}>
+                  <span style={{color:'var(--text2)'}}>{s.label}</span>
+                  <span style={{fontWeight:600,color:s.color,fontFamily:'DM Mono, monospace',fontSize:12}}>{s.val}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </aside>
+
+        {/* Main */}
+        <main className="main">
+          {view === 'dashboard' && (
+            <Dashboard fields={fields} tasks={tasks} {...handlers} />
+          )}
+          {view === 'tasks' && (
+            <TasksView fields={fields} tasks={tasks} fieldId={selectedField} {...handlers} />
+          )}
+          {view === 'fields' && (
+            <FieldsView fields={fields} tasks={tasks} {...fieldHandlers} />
+          )}
+        </main>
+      </div>
+
+      {/* Modals */}
+      {taskModal && (
+        <TaskModal
+          task={taskModal.task}
+          fields={fields}
+          defaultFieldId={taskModal.defaultFieldId}
+          onSave={saveTask}
+          onClose={()=>setTaskModal(null)}
+        />
+      )}
+      {fieldModal && (
+        <FieldModal
+          field={fieldModal.field}
+          onSave={saveField}
+          onClose={()=>setFieldModal(null)}
+        />
+      )}
+      {confirm && (
+        <ConfirmDialog
+          title={confirm.title}
+          message={confirm.message}
+          onConfirm={confirm.onConfirm}
+          onCancel={()=>setConfirm(null)}
+        />
+      )}
+    </>
+  );
+}
+
+// ─── Root ─────────────────────────────────────────────────────────────────────
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <ToastProvider><App /></ToastProvider>
+);
+</script>
+</body>
+</html>
